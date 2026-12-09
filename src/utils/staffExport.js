@@ -12,8 +12,8 @@ const date = (d) => (d ? String(d).slice(0, 10) : '');
 const TEACHING_COLS = [
   { key: 'code', label: 'Code' }, { key: 'name', label: 'Full name' }, { key: 'gender', label: 'Gender' },
   { key: 'contact', label: 'Contact' }, { key: 'email', label: 'Email' }, { key: 'subject', label: 'Subject' },
-  { key: 'department', label: 'Department' }, { key: 'position', label: 'Position' }, { key: 'employment', label: 'Employment' },
-  { key: 'status', label: 'Status' }, { key: 'joined', label: 'Joined' },
+  { key: 'department', label: 'Department' }, { key: 'position', label: 'Position' }, { key: 'license', label: 'Teaching licence' },
+  { key: 'employment', label: 'Employment' }, { key: 'status', label: 'Status' }, { key: 'joined', label: 'Joined' },
 ];
 const NON_TEACHING_COLS = [
   { key: 'code', label: 'Code' }, { key: 'name', label: 'Full name' }, { key: 'gender', label: 'Gender' },
@@ -23,8 +23,8 @@ const NON_TEACHING_COLS = [
 ];
 const PDF_COLS = [
   { key: 'code', label: 'Code' }, { key: 'name', label: 'Name' }, { key: 'type', label: 'Type' },
-  { key: 'department', label: 'Department / subject' }, { key: 'position', label: 'Position' }, { key: 'contact', label: 'Contact' },
-  { key: 'status', label: 'Status' },
+  { key: 'department', label: 'Department / subject' }, { key: 'position', label: 'Position' }, { key: 'license', label: 'Teaching licence' },
+  { key: 'contact', label: 'Contact' }, { key: 'status', label: 'Status' },
 ];
 
 async function teaching() {
@@ -32,7 +32,7 @@ async function teaching() {
   const list = Array.isArray(res?.data?.teachers) ? res.data.teachers : Array.isArray(res?.data) ? res.data : [];
   return list.map((t) => ({
     code: t.teacher_code, name: t.full_name, gender: t.gender, contact: t.contact || t.phone_number, email: t.email,
-    subject: t.subject, department: t.department, position: t.position, employment: t.employment_type,
+    subject: t.subject, department: t.department, position: t.position, license: t.teaching_license_number || '', employment: t.employment_type,
     status: Number(t.is_active) === 1 || t.is_active === null ? 'Active' : 'Inactive', joined: date(t.date_joined), type: 'Teaching',
   }));
 }
@@ -64,7 +64,7 @@ export async function downloadStaff(format, scope = 'all') {
   await downloadPdf({
     title,
     subtitle: 'Staff list',
-    columns: PDF_COLS,
+    columns: scope === 'non_teaching' ? PDF_COLS.filter((c) => c.key !== 'license') : PDF_COLS,
     rows,
     summary: [
       { label: 'Staff', value: rows.length },
