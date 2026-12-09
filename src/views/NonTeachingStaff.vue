@@ -611,230 +611,46 @@
           <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
             <div class="fixed inset-0 transition-opacity bg-slate-900 bg-opacity-75 backdrop-blur-sm" @click="closeViewModal"></div>
 
-            <div class="relative inline-block w-full max-w-5xl my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-2xl rounded-2xl">
-              <!-- Modal Header -->
-              <div class="sticky top-0 z-10 bg-brand-900 px-8 py-6">
-                <div class="flex items-center justify-between">
-                  <h3 class="text-2xl font-bold text-white">Staff Profile</h3>
-                  <button
-                    @click="closeViewModal"
-                    class="text-white hover:bg-white hover:bg-opacity-20 rounded-xl p-2 transition-all duration-200"
-                  >
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
+            <div class="relative my-8 inline-block w-full max-w-4xl overflow-hidden rounded-2xl bg-white text-left align-middle shadow-2xl transition-all" role="dialog" aria-modal="true">
+              <!-- Profile header: white, photo, bold name, outlined chips; Edit and close top right (as Teaching staff). -->
+              <div class="sp-hero">
+                <div class="sp-avatar">
+                  <img v-if="selectedStaff.passport_photo" :src="selectedStaff.passport_photo" alt="Profile" class="h-full w-full object-cover" />
+                  <span v-else>{{ getInitials(selectedStaff.first_name, selectedStaff.last_name) }}</span>
+                </div>
+                <div class="min-w-0 flex-1 pr-[7.25rem] sm:pr-0">
+                  <p class="sp-code">{{ selectedStaff.hr_code || 'No code' }}</p>
+                  <h3 class="sp-name">{{ niceCase(`${selectedStaff.first_name || ''} ${selectedStaff.last_name || ''}`.trim(), false) || 'Unknown' }}</h3>
+                  <p class="sp-meta">{{ niceCase(selectedStaff.role_name) || 'Staff' }}<template v-if="selectedStaff.department_name"> · {{ niceCase(selectedStaff.department_name) }}</template></p>
+                  <div class="mt-2.5 flex flex-wrap gap-1.5">
+                    <span class="sp-pill" :class="staffStatusClass">
+                      <span class="h-1.5 w-1.5 rounded-full bg-current"></span>{{ staffStatusLabel }}
+                    </span>
+                    <span v-if="getEmploymentTypeLabel(selectedStaff) && getEmploymentTypeLabel(selectedStaff) !== '-'" class="sp-pill">{{ getEmploymentTypeLabel(selectedStaff) }}</span>
+                  </div>
+                </div>
+                <div class="sp-actions">
+                  <button type="button" class="sp-edit" :disabled="profilePdfBusy" title="Download this profile as a PDF" @click="downloadStaffProfile">
+                    <Download class="h-4 w-4" :class="{ 'animate-pulse': profilePdfBusy }" /><span class="hidden sm:inline">PDF</span><span class="sr-only sm:hidden">Download PDF</span>
                   </button>
+                  <button type="button" class="sp-edit" @click="editFromView">
+                    <Pencil class="h-4 w-4" /><span class="hidden sm:inline">Edit</span><span class="sr-only sm:hidden">Edit</span>
+                  </button>
+                  <button type="button" class="sp-close" aria-label="Close" @click="closeViewModal"><X class="h-5 w-5" /></button>
                 </div>
               </div>
 
-              <!-- Modal Body -->
-              <div class="p-8 max-h-[70vh] overflow-y-auto">
-                <div v-if="viewLoading" class="flex items-center justify-center py-20">
-                  <div class="text-center">
-                    <div class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-brand-500 border-t-transparent"></div>
-                    <p class="mt-4 text-slate-600 font-medium">Loading profile...</p>
-                  </div>
+              <div class="max-h-[65vh] overflow-y-auto bg-white px-4 py-4 sm:px-5 sm:py-5">
+                <div v-if="viewLoading" class="flex items-center justify-center py-16">
+                  <div class="inline-block h-10 w-10 animate-spin rounded-full border-4 border-brand-500 border-t-transparent"></div>
                 </div>
-
-                <div v-else>
-                  <!-- Profile Header -->
-                  <div class="bg-brand-50 rounded-2xl p-6 mb-6">
-                    <div class="flex items-center gap-6">
-                      <div class="relative">
-                        <div class="w-24 h-24 rounded-2xl overflow-hidden bg-brand-600 flex items-center justify-center text-white text-3xl font-bold shadow-lg">
-                          <img
-                            v-if="selectedStaff.passport_photo"
-                            :src="selectedStaff.passport_photo"
-                            alt="Profile"
-                            class="w-full h-full object-cover"
-                          />
-                          <span v-else>{{ getInitials(selectedStaff.first_name, selectedStaff.last_name) }}</span>
-                        </div>
-                      </div>
-                      <div class="flex-1">
-                        <h4 class="text-2xl font-bold text-slate-900">
-                          {{ selectedStaff.first_name }} {{ selectedStaff.last_name }}
-                        </h4>
-                        <p class="text-slate-600 mt-1">{{ selectedStaff.role_name || 'N/A' }}</p>
-                        <div class="flex items-center gap-3 mt-3">
-                          <span class="px-3 py-1.5 bg-brand-100 text-brand-800 rounded-lg text-sm font-bold">
-                            {{ selectedStaff.hr_code || 'N/A' }}
-                          </span>
-                          <span
-                            class="px-3 py-1.5 rounded-lg text-sm font-semibold"
-                            :class="{
-                              'bg-emerald-100 text-emerald-800': (selectedStaff.staff_status || selectedStaff.status) === 'active',
-                              'bg-red-100 text-red-800': (selectedStaff.staff_status || selectedStaff.status) === 'inactive',
-                              'bg-amber-100 text-amber-800': selectedStaff.staff_status === 'on_leave'
-                            }"
-                          >
-                            {{ (selectedStaff.staff_status || selectedStaff.status || 'N/A').toUpperCase() }}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Profile Details -->
-                  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <!-- Personal Information -->
-                    <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200">
-                      <h5 class="text-lg font-bold text-slate-900 mb-4">Personal Information</h5>
-                      <div class="space-y-3">
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Gender</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.gender || '-' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Date of Birth</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.date_of_birth || '-' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">National ID</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.national_id || '-' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Nationality</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.nationality || '-' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Marital Status</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.marital_status || '-' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Religion</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.religion || '-' }}</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- Contact Information -->
-                    <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200">
-                      <h5 class="text-lg font-bold text-slate-900 mb-4">Contact Information</h5>
-                      <div class="space-y-3">
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Email</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.email || '-' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Phone</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.phone_number || '-' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Alternative Phone</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.alternative_phone || '-' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">District</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.district || '-' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Address</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.address || '-' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Emergency Contact</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.emergency_contact || '-' }}</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- Employment Information -->
-                    <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200">
-                      <h5 class="text-lg font-bold text-slate-900 mb-4">Employment Information</h5>
-                      <div class="space-y-3">
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Department</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.department_name || '-' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Position</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.role_name || '-' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Employment Type</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ getEmploymentTypeLabel(selectedStaff) }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Date Joined</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.date_joined || '-' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Contract Start</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.contract_start || '-' }}</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- Financial Information -->
-                    <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200">
-                      <h5 class="text-lg font-bold text-slate-900 mb-4">Financial Information</h5>
-                      <div class="space-y-3">
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Salary</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.salary || '0' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Bank Name</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.bank_name || '-' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Account Number</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.account_number || '-' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">TIN Number</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.tin_number || '-' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">NSSF Number</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.nssf_number || '-' }}</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <!-- Education Information -->
-                    <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200">
-                      <h5 class="text-lg font-bold text-slate-900 mb-4">Education Information</h5>
-                      <div class="space-y-3">
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Qualification</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.qualification || '-' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">University</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.university || '-' }}</p>
-                        </div>
-                        <div>
-                          <p class="text-xs font-bold text-slate-500 uppercase tracking-wide">Year Graduated</p>
-                          <p class="text-sm font-semibold text-slate-900 mt-1">{{ selectedStaff.year_graduated || '-' }}</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <!-- Timestamps -->
-                  <div class="mt-6 pt-6 border-t border-slate-200 flex items-center justify-between text-sm text-slate-600">
-                    <div>
-                      <span class="font-semibold">Created:</span> {{ selectedStaff.created_at || '-' }}
-                    </div>
-                    <div>
-                      <span class="font-semibold">Updated:</span> {{ selectedStaff.updated_at || '-' }}
-                    </div>
-                  </div>
+                <div v-else class="space-y-4">
+                  <ProfileSection v-for="sec in staffSections" :key="sec.title" :title="sec.title" :icon="sec.icon" :items="sec.items" />
                 </div>
               </div>
 
-              <!-- Modal Footer -->
-              <div class="bg-slate-50 px-8 py-4 border-t border-slate-200">
-                <div class="flex items-center justify-end">
-                  <button
-                    @click="closeViewModal"
-                    class="px-6 py-3 bg-slate-800 text-white rounded-xl font-semibold hover:bg-slate-900 transition-all duration-200"
-                  >
-                    Close
-                  </button>
-                </div>
+              <div class="flex justify-end border-t border-gray-200 bg-white px-5 py-4">
+                <button type="button" class="btn-primary" @click="closeViewModal">Close</button>
               </div>
             </div>
           </div>
@@ -962,7 +778,10 @@ import StatCards from '../components/ui/StatCards.vue';
 import ListToolbar from '../components/ui/ListToolbar.vue';
 import PagerBar from '../components/ui/PagerBar.vue';
 import RowActionsMenu from '../components/RowActionsMenu.vue';
-import { Building2, CircleCheck, Eye, FileSpreadsheet, Pencil, Plus, Power, Trash2, Upload, UserX, Users as UsersIcon } from 'lucide-vue-next';
+import { Briefcase, Building2, CircleCheck, Clock, Eye, FileSpreadsheet, GraduationCap, Pencil, Phone, Plus, Power, Trash2, Upload, User, UserX, Users as UsersIcon, Wallet, X, Download } from 'lucide-vue-next';
+import { downloadProfilePdf } from '../utils/downloads.js';
+import ProfileSection from '../components/ui/ProfileSection.vue';
+import { niceCase, sentenceCase } from '../utils/textCase.js';
 
 const { showToast } = useToast();
 
@@ -1278,6 +1097,75 @@ const closeViewModal = () => {
   viewLoading.value = false;
   selectedStaff.value = {};
 };
+
+// Profile window: status chip, Edit, and the categories (each shown as a card).
+const staffStatus = computed(() => String(selectedStaff.value.staff_status || selectedStaff.value.status || '').toLowerCase());
+const staffStatusLabel = computed(() => ({ active: 'Active', inactive: 'Inactive', on_leave: 'On leave' }[staffStatus.value] || (staffStatus.value ? niceCase(staffStatus.value.replace(/_/g, ' ')) : 'Unknown')));
+const staffStatusClass = computed(() => ({ active: 'sp-pill--active', inactive: 'sp-pill--inactive', on_leave: 'sp-pill--leave' }[staffStatus.value] || ''));
+const editFromView = () => {
+  const row = { ...selectedStaff.value };
+  closeViewModal();
+  openModal(row);
+};
+// Download the open profile as a one-page PDF (same sections and wording as the window).
+const profilePdfBusy = ref(false);
+const downloadStaffProfile = async () => {
+  const s = selectedStaff.value;
+  const name = niceCase(`${s.first_name || ''} ${s.last_name || ''}`.trim(), false) || 'Unknown';
+  profilePdfBusy.value = true;
+  try {
+    await downloadProfilePdf({
+      name,
+      code: s.hr_code,
+      subtitle: [niceCase(s.role_name) || 'Staff', niceCase(s.department_name)].filter(Boolean).join(' · '),
+      chips: [staffStatusLabel.value, getEmploymentTypeLabel(s) !== '-' ? getEmploymentTypeLabel(s) : ''],
+      photo: s.passport_photo || null,
+      initials: getInitials(s.first_name, s.last_name),
+      sections: staffSections.value.map((sec) => ({
+        title: sec.title,
+        items: sec.items.map((i) => ({ label: sentenceCase(i.label), value: i.value == null || i.value === '' ? '-' : niceCase(i.value, !i.name) })),
+      })),
+      filename: `${name} profile`,
+    });
+  } catch (e) {
+    showToast(e?.message || 'Could not make the PDF', 'error');
+  } finally {
+    profilePdfBusy.value = false;
+  }
+};
+const capFirst = (v) => (v ? String(v).charAt(0).toUpperCase() + String(v).slice(1) : v);
+const staffSections = computed(() => {
+  const s = selectedStaff.value;
+  return [
+    { title: 'Personal Information', icon: User, items: [
+      { label: 'Gender', value: capFirst(s.gender) }, { label: 'Date of Birth', value: s.date_of_birth },
+      { label: 'National ID', value: s.national_id }, { label: 'Nationality', value: s.nationality },
+      { label: 'Marital Status', value: capFirst(s.marital_status) }, { label: 'Religion', value: s.religion },
+    ] },
+    { title: 'Contact Information', icon: Phone, items: [
+      { label: 'Email', value: s.email }, { label: 'Phone', value: s.phone_number },
+      { label: 'Alternative Phone', value: s.alternative_phone }, { label: 'District', value: s.district },
+      { label: 'Address', value: s.address }, { label: 'Emergency Contact', value: s.emergency_contact, name: true },
+    ] },
+    { title: 'Employment Information', icon: Briefcase, items: [
+      { label: 'Department', value: s.department_name }, { label: 'Position', value: s.role_name },
+      { label: 'Employment Type', value: getEmploymentTypeLabel(s) }, { label: 'Date Joined', value: s.date_joined },
+      { label: 'Contract Start', value: s.contract_start },
+    ] },
+    { title: 'Financial Information', icon: Wallet, items: [
+      { label: 'Salary', value: s.salary || '0' }, { label: 'Bank Name', value: s.bank_name },
+      { label: 'Account Number', value: s.account_number }, { label: 'TIN Number', value: s.tin_number },
+      { label: 'NSSF Number', value: s.nssf_number },
+    ] },
+    { title: 'Education Information', icon: GraduationCap, items: [
+      { label: 'Qualification', value: s.qualification }, { label: 'University', value: s.university },
+      { label: 'Year Graduated', value: s.year_graduated },
+    ] },
+    { title: 'System', icon: Clock, items: [
+      { label: 'Created', value: s.created_at }, { label: 'Updated', value: s.updated_at },
+    ] },
+  ];
+});
 
 const buildPayload = () => {
   const nameParts = (form.value.full_name || '').trim().split(' ');
@@ -1705,4 +1593,27 @@ html.dark .tool-btn:hover {
 html.dark ::-webkit-scrollbar-track {
   background-color: var(--d-surface);
 }
+
+/* Staff profile window (same look as Teaching staff): white header, outlined chips. */
+.sp-hero { @apply relative flex flex-row items-start gap-3.5 border-b border-gray-200 bg-white px-4 py-4 sm:items-center sm:gap-4 sm:px-6 sm:py-5; }
+.sp-avatar { @apply flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-gray-200 bg-white text-xl font-bold text-brand-700 sm:h-20 sm:w-20 sm:text-2xl; }
+.sp-code { @apply font-mono text-xs font-semibold tracking-wide text-brand-700; }
+.sp-name { @apply mt-0.5 text-lg font-bold leading-tight text-gray-900 sm:text-2xl; letter-spacing: -0.02em; }
+.sp-meta { @apply mt-1 text-sm text-gray-500; }
+.sp-actions { @apply absolute right-4 top-4 flex items-center gap-1.5 sm:static sm:self-start; }
+.sp-edit { @apply inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm font-semibold text-gray-800 transition hover:border-brand-400 hover:text-brand-700 sm:px-3; }
+.sp-close { @apply rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900; }
+.sp-pill { @apply inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-gray-700; }
+.sp-pill--active { @apply border-emerald-200 text-emerald-700; }
+.sp-pill--inactive { @apply border-rose-200 text-rose-700; }
+.sp-pill--leave { @apply border-amber-200 text-amber-700; }
+html.dark .sp-hero, html.dark .sp-avatar { background-color: var(--d-surface); border-color: var(--d-line); }
+html.dark .sp-avatar, html.dark .sp-code { color: #6ee7b7; }
+html.dark .sp-name { color: var(--d-text); }
+html.dark .sp-meta { color: var(--d-text-2); }
+html.dark .sp-edit, html.dark .sp-pill { border-color: var(--d-line); background-color: transparent; color: var(--d-text); }
+html.dark .sp-pill--active { border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+html.dark .sp-pill--inactive { border-color: rgba(244, 63, 94, 0.4); color: #fda4af; }
+html.dark .sp-pill--leave { border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; }
+html.dark .sp-close { color: var(--d-text-2); }
 </style>

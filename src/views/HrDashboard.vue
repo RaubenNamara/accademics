@@ -15,9 +15,9 @@
             </span>
           </div>
         </div>
-        <div class="flex flex-wrap gap-2">
+        <div class="quick-actions">
           <RouterLink v-for="a in quickActions" :key="a.to" :to="a.to" class="quick-action">
-            <component :is="a.icon" class="h-4 w-4" />{{ a.label }}
+            <component :is="a.icon" class="h-4 w-4" /><span class="sm:hidden">{{ a.short || a.label }}</span><span class="hidden sm:inline">{{ a.label }}</span>
           </RouterLink>
         </div>
       </div>
@@ -219,9 +219,9 @@ const taughtPct = computed(() => keptPct(lessons.value?.lost || 0, lessons.value
 const onLeave = computed(() => school.value.on_leave_today || []);
 
 const quickActions = computed(() => [
-  { to: '/teachers', label: 'Add teacher', icon: UserPlus },
+  { to: '/teachers', label: 'Add teacher', short: 'Teacher', icon: UserPlus },
   { to: '/examinations', label: 'Exams', icon: ClipboardList },
-  { to: '/lesson-monitoring', label: 'Lesson monitoring', icon: Clock },
+  { to: '/lesson-monitoring', label: 'Lesson monitoring', short: 'Monitoring', icon: Clock },
   { to: '/leave', label: 'Leave', icon: PlaneTakeoff },
 ].filter((a) => can(a.to)));
 
@@ -313,6 +313,17 @@ onMounted(async () => {
   font-weight: 500;
   color: rgb(31 41 55);
   transition: border-color 0.15s, color 0.15s, transform 0.15s;
+}
+.quick-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* Phones: the shortcuts in one row, icon above the word. */
+@media (max-width: 639px) {
+  .quick-actions { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 0.4rem; }
+  .quick-action { flex-direction: column; justify-content: center; gap: 0.25rem; min-width: 0; padding: 0.55rem 0.25rem; font-size: 0.75rem; text-align: center; }
+  .quick-action > span:not(.hidden) { max-width: 100%; overflow: hidden; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+}
+@media (max-width: 379px) {
+  .quick-actions { gap: 0.3rem; }
+  .quick-action { padding: 0.5rem 0.1rem; font-size: 0.6875rem; letter-spacing: -0.015em; }
 }
 .quick-action:hover { border-color: rgb(52 211 153); color: rgb(4 120 87); transform: translateY(-1px); }
 .grid-line { stroke: rgb(229 231 235); stroke-width: 1; }

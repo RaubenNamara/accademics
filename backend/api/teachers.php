@@ -475,6 +475,13 @@ switch ($method) {
             $params[':obligation'] = $obligation;
         }
 
+        // Heads & HoDs card: any obligation naming a head or HoD (matches the summary count).
+        if (($_GET['heads'] ?? '') === '1') {
+            $headsCondition = " AND (LOWER(obligation) LIKE '%hod%' OR LOWER(obligation) LIKE '%head%')";
+            $query .= $headsCondition;
+            $countQuery .= $headsCondition;
+        }
+
         if ($subject !== '') {
             $query .= " AND subject = :subject";
             $countQuery .= " AND subject = :subject";

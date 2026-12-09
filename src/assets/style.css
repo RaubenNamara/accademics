@@ -191,6 +191,27 @@ body {
 .text-gray-400, .text-slate-400 { color: #6b7280; }
 .text-gray-500 { color: #4b5563; }
 
+/* ---------------------------------------------------------------------------------------------
+   Phones: calmer, readable type and finger-sized controls.
+   --------------------------------------------------------------------------------------------- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (max-width: 639px) {
+  body { letter-spacing: -0.006em; -webkit-tap-highlight-color: transparent; }
+  /* 16px in fields, or iPhones zoom the page in on every tap. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea, .input { font-size: 16px; }
+  .page-hero-eyebrow { font-size: 0.8125rem; }
+  .page-hero-title { font-size: 1.1875rem; line-height: 1.3; }
+  .page-hero-subtitle { font-size: 0.8125rem; line-height: 1.45; }
+  .card-title, .card h2, .card h3 { font-size: 0.9375rem; line-height: 1.35; }
+  .btn-primary, .btn-secondary { padding: 0.55rem 0.9rem; }
+  .btn-hero, .btn-hero-primary { padding: 0.45rem 0.8rem; font-size: 0.8125rem; }
+  .data-table { font-size: 0.8125rem; }
+  .data-table th, .data-table td { padding: 0.55rem 0.75rem; }
+  /* Glass blur is costly on phones; a near-solid card looks the same and scrolls smoothly. */
+  .card { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, 0.9); }
+  html.dark .card { background: var(--d-surface); }
+}
+
 /* Thin scrollbars inside panels. */
 .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
 .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(21, 80, 50, 0.18); border-radius: 6px; }

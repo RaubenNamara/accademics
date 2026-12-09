@@ -114,6 +114,13 @@ const routes = [
 const router = createRouter({
   history: createWebHashHistory(),
   routes,
+  // A new page opens at its top; Back/Forward return to where you were. Changing only the
+  // query (filters, tabs inside a page) keeps the scroll.
+  scrollBehavior(to, from, saved) {
+    if (saved) return saved;
+    if (to.path === from.path) return false;
+    return { top: 0 };
+  },
 });
 
 router.beforeEach((to, from, next) => {

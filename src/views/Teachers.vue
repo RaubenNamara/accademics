@@ -35,12 +35,13 @@
         <div>
           <h1 class="page-hero-title">Teaching Staff</h1>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" class="btn-hero px-3" :disabled="loading" title="Refresh" aria-label="Refresh" @click="reloadAll">
+        <!-- Phones: one even row (refresh, Import, Add teacher). -->
+        <div class="grid grid-cols-[auto_1fr_1.35fr] gap-2 sm:flex sm:flex-wrap">
+          <button type="button" class="btn-hero justify-center px-3" :disabled="loading" title="Refresh" aria-label="Refresh" @click="reloadAll">
             <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': loading }" />
           </button>
-          <button type="button" class="btn-hero" @click="openImportModal"><Upload class="h-4 w-4" />Import</button>
-          <button type="button" class="btn-hero-primary" @click="openAddModal"><Plus class="h-4 w-4" />Add teacher</button>
+          <button type="button" class="btn-hero justify-center" @click="openImportModal"><Upload class="h-4 w-4" />Import</button>
+          <button type="button" class="btn-hero-primary justify-center" @click="openAddModal"><Plus class="h-4 w-4" />Add teacher</button>
         </div>
       </div>
     </div>
@@ -50,7 +51,7 @@
 
     <!-- Toolbar: view, search, filters, export -->
     <div class="card p-3 sm:p-4">
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="teachers-toolbar flex flex-wrap items-center gap-2">
         <div class="inline-flex rounded-xl bg-gray-100 p-1" role="tablist" aria-label="Teachers view">
           <button
             v-for="v in views"
@@ -58,7 +59,7 @@
             type="button"
             role="tab"
             :aria-selected="view === v.value"
-            class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition"
+            class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition sm:px-3"
             :class="view === v.value ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'"
             @click="view = v.value"
           >
@@ -67,18 +68,18 @@
         </div>
 
         <template v-if="view === 'directory'">
-          <div class="relative min-w-[12rem] flex-1">
+          <div class="relative order-first basis-full sm:order-none sm:min-w-[12rem] sm:flex-1 sm:basis-auto">
             <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
             <input v-model="filters.search" type="search" placeholder="Search name, code, email, subject…" class="input py-2 !pl-9" @input="debouncedLoad" />
           </div>
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium transition"
+            class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border px-2.5 py-2 text-sm font-medium transition sm:flex-none"
             :class="showFilters || activeFilterCount ? 'border-brand-300 bg-brand-50 text-brand-800' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'"
             :aria-expanded="showFilters"
             @click="showFilters = !showFilters"
           >
-            <SlidersHorizontal class="h-4 w-4" />Filters
+            <SlidersHorizontal class="h-4 w-4" /><span class="filters-word">Filters</span>
             <span v-if="activeFilterCount" class="rounded-full bg-brand-600 px-1.5 text-xs text-white">{{ activeFilterCount }}</span>
           </button>
           <div class="flex items-center gap-1">
@@ -503,34 +504,37 @@
       <Transition name="modal">
         <div v-if="showViewModal" class="modal-overlay" @click.self="closeViewModal">
           <div class="modal-panel modal-panel--profile" role="dialog" aria-modal="true">
+            <!-- Profile header: white, photo, bold name, outlined status chips; Edit and close top right. -->
             <div class="profile-hero">
-              <button type="button" class="modal-close modal-close--light" @click="closeViewModal"><X class="h-5 w-5" /></button>
-              <div class="flex flex-col gap-5 sm:flex-row sm:items-center">
-                <div class="profile-photo-wrap">
-                  <img
-                    v-if="selectedTeacher.passport_photo"
-                    :src="photoUrl(selectedTeacher.passport_photo)"
-                    alt="Passport"
-                    class="h-28 w-28 rounded-2xl object-cover ring-4 ring-white/30"
-                  />
-                  <div v-else class="profile-avatar-lg">{{ teacherInitials(selectedTeacher.full_name) }}</div>
+              <div class="profile-photo-wrap">
+                <img
+                  v-if="selectedTeacher.passport_photo"
+                  :src="photoUrl(selectedTeacher.passport_photo)"
+                  alt="Passport"
+                  class="profile-photo"
+                />
+                <div v-else class="profile-avatar-lg">{{ teacherInitials(selectedTeacher.full_name) }}</div>
+              </div>
+              <div class="min-w-0 flex-1 pr-[7.25rem] sm:pr-0">
+                <p class="profile-code">{{ selectedTeacher.teacher_code || 'No code' }}</p>
+                <h3 class="profile-name">{{ niceCase(selectedTeacher.full_name, false) || 'Unknown' }}</h3>
+                <p class="profile-meta">{{ niceCase(selectedTeacher.position) || 'Teacher' }}<template v-if="selectedTeacher.department"> · {{ niceCase(selectedTeacher.department) }}</template></p>
+                <div class="mt-2.5 flex flex-wrap gap-1.5">
+                  <span class="profile-pill" :class="Number(selectedTeacher.is_active) === 1 ? 'profile-pill--active' : 'profile-pill--inactive'">
+                    <span class="profile-pill-dot"></span>{{ Number(selectedTeacher.is_active) === 1 ? 'Active' : 'Inactive' }}
+                  </span>
+                  <span v-if="selectedTeacher.obligation" class="profile-pill">{{ selectedTeacher.obligation }}</span>
+                  <span v-if="selectedTeacher.employment_type" class="profile-pill capitalize">{{ String(selectedTeacher.employment_type).replace(/_/g, ' ') }}</span>
                 </div>
-                <div class="flex-1 text-white">
-                  <p class="text-xs font-semibold uppercase tracking-wider text-brand-200">{{ selectedTeacher.teacher_code || 'No code' }}</p>
-                  <h3 class="mt-1 text-2xl font-bold">{{ selectedTeacher.full_name || 'Unknown' }}</h3>
-                  <p class="mt-1 text-sm text-brand-100">{{ selectedTeacher.position || 'Teacher' }} · {{ selectedTeacher.department || '-' }}</p>
-                  <div class="mt-3 flex flex-wrap gap-2">
-                    <span class="profile-pill" :class="Number(selectedTeacher.is_active) === 1 ? 'profile-pill--active' : 'profile-pill--inactive'">
-                      {{ Number(selectedTeacher.is_active) === 1 ? 'Active' : 'Inactive' }}
-                    </span>
-                    <span v-if="selectedTeacher.obligation" class="profile-pill profile-pill--role">{{ selectedTeacher.obligation }}</span>
-                    <span v-if="selectedTeacher.employment_type" class="profile-pill profile-pill--muted">{{ selectedTeacher.employment_type }}</span>
-                  </div>
-                </div>
-                <button type="button" class="btn-profile-edit" @click="editFromView">
-                  <Pencil class="h-4 w-4" />
-                  Edit
+              </div>
+              <div class="profile-actions">
+                <button type="button" class="btn-profile-edit" :disabled="profilePdfBusy" title="Download this profile as a PDF" @click="downloadTeacherProfile">
+                  <Download class="h-4 w-4" :class="{ 'animate-pulse': profilePdfBusy }" /><span class="hidden sm:inline">PDF</span><span class="sr-only sm:hidden">Download PDF</span>
                 </button>
+                <button type="button" class="btn-profile-edit" @click="editFromView">
+                  <Pencil class="h-4 w-4" /><span class="hidden sm:inline">Edit</span><span class="sr-only sm:hidden">Edit</span>
+                </button>
+                <button type="button" class="profile-close" aria-label="Close" @click="closeViewModal"><X class="h-5 w-5" /></button>
               </div>
             </div>
 
@@ -617,6 +621,8 @@
 
 <script setup>
 import DownloadMenu from '../components/ui/DownloadMenu.vue';
+import { niceCase, sentenceCase } from '../utils/textCase.js';
+import { downloadProfilePdf } from '../utils/downloads.js';
 import { STAFF_SCOPES, downloadStaff } from '../utils/staffExport.js';
 
 import { computed, onMounted, onBeforeUnmount, ref, h, defineComponent, watch } from 'vue';
@@ -683,15 +689,15 @@ const FormSection = defineComponent({
 
 const ProfileBlock = defineComponent({
   name: 'ProfileBlock',
-  props: { title: String, icon: Object },
+  props: { title: String, icon: [Object, Function] },
   setup(props, { slots }) {
     return () =>
       h('section', { class: 'profile-block' }, [
         h('div', { class: 'profile-block-head' }, [
-          h(props.icon, { class: 'h-4 w-4 text-brand-600' }),
+          h('span', { class: 'profile-block-icon' }, [h(props.icon, { class: 'h-4 w-4' })]),
           h('h4', { class: 'profile-block-title' }, props.title)
         ]),
-        slots.default?.()
+        h('div', { class: 'profile-block-body' }, slots.default?.())
       ]);
   }
 });
@@ -734,10 +740,9 @@ const DetailGrid = defineComponent({
             h(
   'div',
   {
-    class:
-      'mb-2 text-sm font-extrabold uppercase tracking-wider text-black'
+    class: 'detail-label'
   },
-  item.label
+  sentenceCase(item.label)
 ),
             item.label === 'Other Duties'
               ? (() => {
@@ -763,7 +768,7 @@ const DetailGrid = defineComponent({
                               h(
                                 'span',
                                 { class: 'other-duty-text' },
-                                duty
+                                niceCase(duty)
                               )
                             ]
                           )
@@ -771,7 +776,7 @@ const DetailGrid = defineComponent({
                       )
                     : h('p', { class: 'detail-value' }, '-');
                 })()
-              : h('p', { class: 'detail-value' }, item.value ?? '-')
+              : h('p', { class: 'detail-value' }, item.value == null || item.value === '' ? '-' : niceCase(item.value, !/name/i.test(item.label)))
           ])
         )
       );
@@ -814,7 +819,8 @@ const filters = ref({
   department: '',
   employment_type: '',
   obligation: '',
-  is_active: ''
+  is_active: '',
+  heads: false
 });
 
 const currentPage = ref(1);
@@ -1002,17 +1008,25 @@ const loadSummary = async () => {
 };
 const heads = computed(() => summary.value.obligations
   .filter((o) => /hod|head/i.test(o.obligation)).reduce((t, o) => t + o.count, 0));
-// A card with `filter` narrows the table to that status when clicked.
+// Every card narrows the table when clicked: Teachers shows all, Active/Inactive that status,
+// Heads & HoDs everyone whose obligation names a head or HoD (the same rule as its count).
 const statCards = computed(() => [
   { label: 'Teachers', value: summary.value.total, icon: Users, filter: '' },
   { label: 'Active', value: summary.value.active, icon: CheckCircle2, filter: '1' },
   { label: 'Inactive', value: summary.value.inactive, icon: AlertCircle, tone: 'gray', filter: '0' },
-  { label: 'Heads & HoDs', value: heads.value, icon: Crown, tone: 'amber' },
-].map((c) => (c.filter === undefined ? c : { ...c, onClick: () => setStatus(c.filter), active: filters.value.is_active === c.filter })));
+].map((c) => ({ ...c, onClick: () => setStatus(c.filter), active: !filters.value.heads && filters.value.is_active === c.filter }))
+  .concat([{ label: 'Heads & HoDs', value: heads.value, icon: Crown, tone: 'amber', onClick: showHeads, active: filters.value.heads }]));
 const setStatus = (value) => {
   filters.value.is_active = value;
+  filters.value.heads = false;
   resetAndLoad();
 };
+function showHeads() {
+  filters.value.heads = true;
+  filters.value.is_active = '';
+  filters.value.obligation = '';
+  resetAndLoad();
+}
 
 const showFilters = ref(false);
 const activeFilterCount = computed(() => ['subject', 'department', 'employment_type', 'obligation', 'is_active']
@@ -1159,6 +1173,8 @@ const buildPayload = () => {
 };
 
 const detail = (label, value) => ({ label, value: value || '-' });
+// full_time -> Full time
+const humanType = (v) => (v ? String(v).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : v);
 
 const personalDetails = computed(() => {
   const t = selectedTeacher.value;
@@ -1195,7 +1211,7 @@ const employmentDetails = computed(() => {
     detail('Obligation', t.obligation),
     detail('Department', t.department),
     detail('Position', t.position),
-    detail('Employment Type', t.employment_type),
+    detail('Employment Type', humanType(t.employment_type)),
     detail('Supervisor', t.supervisor),
     detail('Other Duties', t.other_duties || t.specialization),
     detail('Date Joined', formatDateShort(t.date_joined)),
@@ -1224,6 +1240,40 @@ const financialDetails = computed(() => {
     detail('NSSF Number', t.nssf_number)
   ];
 });
+
+// Download the open profile as a one-page PDF (same sections and wording as the window).
+const profilePdfBusy = ref(false);
+const downloadTeacherProfile = async () => {
+  const t = selectedTeacher.value;
+  const fix = (items) => items.map((i) => ({
+    label: sentenceCase(i.label),
+    value: i.label === 'Other Duties' ? formatOtherDuties(i.value).map((d, n) => `${n + 1}. ${niceCase(d)}`).join('; ') || '-' : niceCase(i.value, !/name/i.test(i.label)),
+  }));
+  profilePdfBusy.value = true;
+  try {
+    await downloadProfilePdf({
+      name: niceCase(t.full_name, false) || 'Unknown',
+      code: t.teacher_code,
+      subtitle: [niceCase(t.position) || 'Teacher', niceCase(t.department)].filter(Boolean).join(' · '),
+      chips: [Number(t.is_active) === 1 ? 'Active' : 'Inactive', t.obligation, humanType(t.employment_type)],
+      photo: t.passport_photo ? photoUrl(t.passport_photo) : null,
+      initials: teacherInitials(t.full_name),
+      sections: [
+        { title: 'Personal Information', items: fix(personalDetails.value) },
+        { title: 'Contact Information', items: fix(contactDetails.value) },
+        { title: 'Employment Information', items: fix(employmentDetails.value) },
+        { title: 'Academic Qualifications', items: fix(academicDetails.value) },
+        { title: 'Financial Information', items: fix(financialDetails.value) },
+        { title: 'System', items: fix(systemDetails.value) },
+      ],
+      filename: `${t.full_name || 'teacher'} profile`,
+    });
+  } catch (e) {
+    notify(e?.message || 'Could not make the PDF', 'error');
+  } finally {
+    profilePdfBusy.value = false;
+  }
+};
 
 const systemDetails = computed(() => {
   const t = selectedTeacher.value;
@@ -1287,6 +1337,7 @@ const loadTeachers = async () => {
       obligation: filters.value.obligation,
       subject: filters.value.subject,
       is_active: filters.value.is_active,
+      heads: filters.value.heads ? 1 : '',
       page: currentPage.value,
       limit: itemsPerPage.value
     });
@@ -1333,7 +1384,8 @@ const clearFilters = () => {
     department: '',
     employment_type: '',
     obligation: '',
-    is_active: ''
+    is_active: '',
+    heads: false
   };
   currentPage.value = 1;
   loadTeachers();
@@ -1646,6 +1698,16 @@ const onDownload = async (format, scope) => {
 </script>
 <style scoped>
 .tool-btn { @apply inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2.5 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50; }
+/* Phones: search on its own line, then view, Filters, Download and Analytics in one row
+   (Download shows its icon only; the word stays for screen readers). */
+@media (max-width: 639px) {
+  .teachers-toolbar :deep(.dl-trigger > span) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+/* Small phones (iPhone SE): Filters as an icon too, view buttons a little narrower. */
+@media (max-width: 379px) {
+  .teachers-toolbar .filters-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .teachers-toolbar [role="tab"] { padding-left: 0.5rem; padding-right: 0.5rem; }
+}
 .filter-label { @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500; }
 .page-btn { @apply inline-flex h-8 min-w-[2rem] items-center justify-center rounded-lg border border-gray-200 px-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40; }
 .page-btn--on { @apply border-brand-600 bg-brand-600 text-white hover:bg-brand-600; }
@@ -1816,72 +1878,90 @@ const onDownload = async (format, scope) => {
 .alert--success { @apply border border-emerald-200 bg-emerald-50 text-emerald-800; }
 .alert--error { @apply border border-rose-200 bg-rose-50 text-rose-800; }
 
-/* Profile modal */
+/* Profile modal: white throughout; each category a white card with a bold title. */
 .profile-hero {
-  @apply relative shrink-0 bg-slate-900 px-5 pb-6 pt-5;
+  @apply relative flex shrink-0 flex-row items-start gap-3.5 border-b border-gray-200 bg-white px-4 pb-4 pt-4 sm:items-center sm:gap-4 sm:px-6 sm:pb-5 sm:pt-5;
+}
+.profile-photo {
+  @apply h-16 w-16 rounded-2xl object-cover ring-1 ring-gray-200 sm:h-20 sm:w-20;
 }
 .profile-avatar-lg {
-  @apply flex h-28 w-28 items-center justify-center rounded-2xl bg-white/15 text-3xl font-bold text-white ring-4 ring-white/20;
+  @apply flex h-16 w-16 items-center justify-center rounded-2xl border border-gray-200 bg-white text-xl font-bold text-brand-700 sm:h-20 sm:w-20 sm:text-2xl;
+}
+.profile-code {
+  @apply font-mono text-xs font-semibold tracking-wide text-brand-700;
+}
+.profile-name {
+  @apply mt-0.5 text-lg font-bold leading-tight text-gray-900 sm:text-2xl;
+  letter-spacing: -0.02em;
+}
+.profile-meta {
+  @apply mt-1 text-sm text-gray-500;
+}
+.profile-actions {
+  @apply absolute right-4 top-4 flex items-center gap-1.5 sm:static sm:self-start;
 }
 .btn-profile-edit {
-  @apply inline-flex items-center gap-2 self-start rounded-xl border border-white/25 bg-white/10 px-4 py-2 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20;
+  @apply inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm font-semibold sm:px-3 text-gray-800 transition hover:border-brand-400 hover:text-brand-700;
+}
+.profile-close {
+  @apply rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900;
 }
 .profile-pill {
-  @apply inline-flex rounded-full px-3 py-1 text-xs font-semibold;
+  @apply inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-gray-700;
 }
-.profile-pill--active { @apply bg-emerald-400/20 text-emerald-100; }
-.profile-pill--inactive { @apply bg-rose-400/20 text-rose-100; }
-.profile-pill--role { @apply bg-brand-400/20 text-brand-100; }
-.profile-pill--muted { @apply bg-white/10 text-brand-100; }
-.profile-body { @apply space-y-5; }
-.profile-block {
-  @apply rounded-2xl border border-slate-100 bg-slate-50/60 p-4;
+.profile-pill-dot { @apply h-1.5 w-1.5 rounded-full bg-current; }
+.profile-pill--active { @apply border-emerald-200 text-emerald-700; }
+.profile-pill--inactive { @apply border-rose-200 text-rose-700; }
+.modal-panel--profile .modal-body { @apply bg-white; }
+.modal-panel--profile .modal-footer { @apply bg-white; }
+.profile-body { @apply space-y-4; }
+.profile-body :deep(.profile-block) {
+  @apply rounded-xl border border-gray-200 bg-white;
+  box-shadow: 0 1px 2px rgba(15, 40, 25, 0.04);
 }
-.profile-block-head {
-  @apply mb-3 flex items-center gap-2;
+.profile-body :deep(.profile-block-head) {
+  @apply flex items-center gap-2.5 border-b border-gray-100 px-4 py-3;
 }
-.other-duty-number {
+.profile-body :deep(.profile-block-icon) {
+  @apply flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg border border-gray-200 text-brand-700;
+}
+.profile-body :deep(.profile-block-title) {
+  @apply text-[0.9375rem] font-bold text-brand-700;
+  letter-spacing: -0.01em;
+}
+.profile-body :deep(.profile-block-body) { @apply px-4 py-4; }
+.profile-body :deep(.other-duty-number) {
   @apply min-w-[24px] font-extrabold text-black;
 }
 
-/* Detail cards */
-.detail-grid {
-  @apply grid gap-3 sm:grid-cols-2 lg:grid-cols-3;
+/* Detail fields: small grey label, value in darker semibold text. */
+.profile-body :deep(.detail-grid) {
+  @apply grid grid-cols-2 gap-x-4 gap-y-3.5 sm:gap-x-6 sm:gap-y-4 lg:grid-cols-3;
 }
-.detail-card {
-  @apply rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm transition;
+.profile-body :deep(.detail-card) { @apply min-w-0; }
+.profile-body :deep(.detail-label) {
+  @apply mb-0.5 text-xs font-medium text-gray-500;
 }
-.detail-card:hover {
-  @apply border-brand-200 shadow-md;
-}
-.detail-heading {
-  color: #000000;
-  font-weight: 900;
-  font-size: 0.875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  margin-bottom: 0.5rem;
-  display: block;
-}
-.detail-value {
-  @apply text-sm font-semibold leading-relaxed text-slate-800 break-words;
+.profile-body :deep(.detail-value) {
+  @apply text-sm font-semibold leading-snug text-gray-900 break-words;
 }
 
 /* Other Duties */
-.other-duties-list {
-  @apply mt-2 space-y-3;
+.profile-body :deep(.other-duties-list) {
+  @apply mt-1 space-y-1.5;
   list-style: none;
   padding-left: 0;
   margin-left: 0;
 }
-.other-duty-item {
-  @apply flex items-start gap-3 rounded-lg bg-brand-50 px-3 py-2 border border-brand-100;
+.profile-body :deep(.other-duty-item) {
+  @apply flex items-start gap-2 text-sm;
 }
-.other-duty-number {
-  @apply min-w-[24px] font-extrabold text-brand-700;
+.profile-body :deep(.other-duty-number) {
+  @apply min-w-[1.25rem] font-bold text-brand-700;
 }
-.other-duty-text {
-  @apply flex-1 text-slate-800 leading-relaxed;
+.profile-body :deep(.other-duty-text) {
+  @apply flex-1 font-semibold leading-snug text-gray-900;
 }
 
 .import-dropzone {
@@ -2147,47 +2227,47 @@ html.dark .alert--error {
   background-color: rgba(244, 63, 94, 0.12);
   color: #fda4af;
 }
-html.dark .profile-avatar-lg {
+html.dark .profile-hero,
+html.dark .modal-panel--profile .modal-body,
+html.dark .modal-panel--profile .modal-footer {
   background-color: var(--d-surface);
+  border-color: var(--d-line);
 }
-html.dark .btn-profile-edit {
+html.dark .profile-avatar-lg,
+html.dark .profile-photo {
+  background-color: var(--d-surface);
+  border-color: var(--d-line);
+  --tw-ring-color: var(--d-line);
+  color: #6ee7b7;
+}
+html.dark .profile-name,
+html.dark .profile-body :deep(.detail-value) { color: var(--d-text); }
+html.dark .profile-meta,
+html.dark .profile-body :deep(.detail-label) { color: var(--d-text-2, #9ca3af); }
+html.dark .profile-code { color: #6ee7b7; }
+html.dark .btn-profile-edit,
+html.dark .profile-pill {
+  border-color: var(--d-line);
+  background-color: transparent;
+  color: var(--d-text);
+}
+html.dark .profile-pill--active { border-color: rgba(16, 185, 129, 0.4); color: #6ee7b7; }
+html.dark .profile-pill--inactive { border-color: rgba(244, 63, 94, 0.4); color: #fda4af; }
+html.dark .btn-profile-edit:hover { border-color: #10b981; color: #6ee7b7; }
+html.dark .profile-close { color: var(--d-text-2, #9ca3af); }
+html.dark .profile-close:hover { background-color: var(--d-hover); color: var(--d-text); }
+html.dark .profile-body :deep(.profile-block) {
   border-color: var(--d-line);
   background-color: var(--d-surface);
 }
-html.dark .btn-profile-edit:hover {
-  background-color: var(--d-surface);
-}
-html.dark .profile-pill--muted {
-  background-color: var(--d-surface);
-}
-html.dark .profile-block {
-  border-color: var(--d-line);
-  background-color: var(--d-sunken);
-}
-html.dark .other-duty-number {
-  color: var(--d-text);
-}
-html.dark .detail-card {
-  border-color: var(--d-line);
-  background-color: var(--d-surface);
-}
-html.dark .detail-card:hover {
-  border-color: rgba(34, 197, 94, 0.3);
-}
-html.dark .detail-heading {
-  color: var(--d-text);
-}
-html.dark .detail-value {
-  color: var(--d-text);
-}
-html.dark .other-duty-item {
-  background-color: rgba(34, 197, 94, 0.12);
-  border-color: rgba(34, 197, 94, 0.3);
-}
-html.dark .other-duty-number {
+html.dark .profile-body :deep(.profile-block-head) { border-color: var(--d-line); }
+html.dark .profile-body :deep(.profile-block-icon) { border-color: var(--d-line); color: #6ee7b7; }
+html.dark .profile-body :deep(.profile-block-title) { color: #6ee7b7; }
+html.dark .profile-body :deep(.other-duty-item) { background-color: transparent; }
+html.dark .profile-body :deep(.other-duty-number) {
   color: #86efac;
 }
-html.dark .other-duty-text {
+html.dark .profile-body :deep(.other-duty-text) {
   color: var(--d-text);
 }
 html.dark .import-dropzone {

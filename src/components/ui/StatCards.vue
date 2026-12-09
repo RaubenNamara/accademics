@@ -13,10 +13,10 @@
         <component :is="card.icon" class="h-[1.1rem] w-[1.1rem]" />
       </span>
       <span class="min-w-0">
-        <span class="block truncate text-xs font-medium text-gray-500">{{ card.label }}</span>
+        <span class="stat-label block text-xs font-medium text-gray-500">{{ card.label }}</span>
         <span class="block truncate text-xl font-bold leading-tight tabular-nums text-gray-900">{{ card.value }}</span>
         <!-- Always present, so every card has the same height and the numbers line up. -->
-        <span class="block truncate text-[11px] leading-4 text-gray-400" :aria-hidden="!card.note">{{ card.note || ' ' }}</span>
+        <span class="stat-note block text-[11px] leading-4 text-gray-400" :aria-hidden="!card.note">{{ card.note || ' ' }}</span>
       </span>
     </component>
   </div>
@@ -37,3 +37,16 @@ const TONES = {
   sky: 'bg-sky-50 text-sky-700 ring-sky-100',
 };
 </script>
+
+<style scoped>
+.stat-label, .stat-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 639px) {
+  .stat-label, .stat-note {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    line-height: 1.25;
+  }
+}
+</style>

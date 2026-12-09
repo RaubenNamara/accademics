@@ -102,15 +102,23 @@
     <div class="flex min-h-screen flex-col transition-all duration-300 print:!ml-0" :class="collapsed ? 'lg:ml-[88px]' : 'lg:ml-[248px]'">
       <header class="app-header sticky top-0 z-30 print:hidden">
         <div class="flex items-center justify-between gap-3 px-3 py-2 sm:px-5">
-          <div class="flex items-center gap-2">
+          <div class="flex min-w-0 items-center gap-2">
             <button
               type="button"
-              class="rounded-lg p-2 text-gray-600 transition-colors hover:bg-gray-100"
+              class="hidden rounded-lg p-2 text-gray-600 transition-colors hover:bg-gray-100 lg:block"
               aria-label="Menu"
               @click="toggleMenu"
             >
               <Menu class="h-6 w-6" />
             </button>
+            <!-- Phones: the logo and school here; the menu opens from the bar at the bottom. -->
+            <RouterLink :to="authStore.getHomeRoute()" class="flex min-w-0 items-center gap-2 lg:hidden">
+              <SkoolMark :size="30" class="flex-shrink-0" />
+              <span class="min-w-0 leading-tight">
+                <span class="block truncate text-[0.9375rem] font-semibold text-gray-900">{{ pageTitle }}</span>
+                <span v-if="authStore.user?.school?.name" class="block max-w-[11rem] truncate text-[11px] font-medium text-brand-700">{{ authStore.user.school.name }}</span>
+              </span>
+            </RouterLink>
           </div>
 
           <div class="flex items-center gap-3">
@@ -153,7 +161,7 @@
         </div>
       </header>
 
-      <main class="flex-1 px-3 py-3 sm:px-5 sm:py-4 print:p-0">
+      <main class="app-main flex-1 px-3 py-3 sm:px-5 sm:py-4 print:p-0">
         <div class="mx-auto w-full max-w-[1920px]" :class="{ 'has-hub': currentHub }">
           <div v-if="!isPortal && termStore.selected.value && !termStore.isViewingOpen.value" class="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
             <span v-if="termStore.statusOf(termStore.selected.value) === 'reopened'">You are viewing <strong>{{ termStore.label(termStore.selected.value) }}</strong>, reopened for data entry. The current term<template v-if="termStore.open.value">, {{ termStore.label(termStore.open.value) }},</template> stays open.</span>
@@ -180,6 +188,32 @@
         </div>
       </main>
     </div>
+
+    <!-- Phones and tablets: the user's main pages at the bottom, then Menu for everything else. -->
+    <nav class="bottom-bar lg:hidden print:hidden" aria-label="Quick navigation">
+      <RouterLink
+        v-for="item in bottomItems"
+        :key="item.to"
+        :to="item.to"
+        class="bottom-item"
+        :class="{ 'is-active': itemActive(item) && !mobileOpen }"
+        :aria-current="itemActive(item) ? 'page' : undefined"
+        @click="mobileOpen = false"
+      >
+        <span class="bottom-icon">
+          <component :is="item.icon" :stroke-width="itemActive(item) && !mobileOpen ? 2.2 : 1.8" />
+          <span v-if="navBadge(item.to)" class="bottom-badge">{{ navBadge(item.to) > 9 ? '9+' : navBadge(item.to) }}</span>
+        </span>
+        <span class="bottom-label">{{ item.short }}</span>
+      </RouterLink>
+      <button type="button" class="bottom-item" :class="{ 'is-active': mobileOpen }" :aria-expanded="mobileOpen" @click="mobileOpen = !mobileOpen">
+        <span class="bottom-icon">
+          <X v-if="mobileOpen" :stroke-width="2.2" />
+          <Menu v-else :stroke-width="1.8" />
+        </span>
+        <span class="bottom-label">Menu</span>
+      </button>
+    </nav>
   </div>
 </template>
 
@@ -190,7 +224,7 @@ import {
   LayoutDashboard, LayoutGrid, GraduationCap, UserRound, ChartColumn, UsersRound, BookUser, PlaneTakeoff, Building2, ShieldCheck,
   CalendarDays, ChartLine, Clock, Eye, ListChecks, Users, FileText, FolderOpen, BookOpen, School, Upload,
   LogOut, Menu, Building, Sun, Moon, ChevronLeft, ChevronDown, ClipboardList, NotebookPen, PenLine, Award, FileBadge, Settings,
-  CalendarCheck, TrendingUp, House, CalendarRange, CalendarCog, BookOpenCheck, Lock,
+  CalendarCheck, TrendingUp, House, CalendarRange, CalendarCog, BookOpenCheck, Lock, X,
 } from 'lucide-vue-next';
 import authStore from '../services/authStore.js';
 import termStore from '../services/termStore.js';
@@ -295,6 +329,40 @@ const userInitials = computed(() => {
   return name.split(' ').filter(Boolean).map((n) => n[0]).join('').toUpperCase().slice(0, 2);
 });
 
+// Bottom bar on phones: the first four of these pages the user may open (by role), in this order.
+// Each entry is a page address; the label and icon come from the menu entry holding it.
+const BOTTOM_PICKS = [
+  ['/my/dashboard', 'Home'], ['/hr-dashboard', 'Home'], ['/academic-dashboard', 'Home'],
+  ['/my/timetable', 'Timetable'], ['/my/marks', 'Marks'], ['/my/lesson-plans', 'Plans'], ['/my/attendance', 'Attendance'],
+  ['/teachers', 'Staff'], ['/lesson-monitoring', 'Monitoring'], ['/examinations', 'Exams'],
+  ['/timetable', 'Timetable'], ['/lesson-plans', 'Plans'], ['/reports', 'Reports'], ['/leave', 'Leave'],
+];
+const bottomItems = computed(() => {
+  const items = navSections.value.flatMap((g) => g.items);
+  const picked = [];
+  for (const [to, short] of BOTTOM_PICKS) {
+    if (picked.length === 4) break;
+    const entry = items.find((i) => i.to === to || (i.tabs && i.tabs.some((t) => t.to === to)));
+    if (!entry || picked.some((p) => p.entry === entry)) continue;
+    // One Home: a second dashboard (a super admin has HR and Academics) keeps its own name and icon.
+    const home = short === 'Home' && !picked.some((p) => p.short === 'Home');
+    picked.push({ entry, to: entry.to, short: short === 'Home' && !home ? entry.label : short, icon: home ? House : entry.icon, tabs: entry.tabs });
+  }
+  return picked;
+});
+// Phone header: the name of the page you are on.
+const pageTitle = computed(() => {
+  for (const item of navSections.value.flatMap((g) => g.items)) {
+    if (item.tabs) {
+      const tab = item.tabs.find((t) => isActive(t.to));
+      if (tab) return item.label;
+    } else if (isActive(item.to)) return item.label;
+  }
+  return 'Skool Monitor';
+});
+// Close the phone menu when the page changes (e.g. the browser's back button).
+watch(() => route.path, () => { mobileOpen.value = false; });
+
 const isActive = (path) => route.path === path || route.path.startsWith(`${path}/`);
 const itemActive = (item) => (item.tabs ? item.tabs.some((t) => isActive(t.to)) : isActive(item.to));
 // The grouped entry the current page belongs to: its pages show as tabs above the page.
@@ -334,6 +402,89 @@ const logout = () => {
 </script>
 
 <style scoped>
+/* Bottom bar (phones/tablets): glass strip, four pages + Menu, clear of the phone's home bar. */
+.bottom-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 55;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 0.3rem 0.4rem calc(0.3rem + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.92);
+  border-top: 1px solid rgba(21, 80, 50, 0.1);
+  box-shadow: 0 -8px 24px -16px rgba(15, 40, 25, 0.35);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+}
+.bottom-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.2rem 0.1rem;
+  border-radius: 0.75rem;
+  color: rgb(75 85 99);
+  -webkit-tap-highlight-color: transparent;
+}
+.bottom-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.25rem;
+  height: 1.85rem;
+  border-radius: 9999px;
+  transition: background-color 0.2s, color 0.2s;
+}
+.bottom-icon svg { width: 1.3rem; height: 1.3rem; }
+.bottom-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.bottom-item:active .bottom-icon { background: rgb(236 253 245); }
+.bottom-item.is-active { color: rgb(4 120 87); }
+.bottom-item.is-active .bottom-icon { background: rgb(209 250 229); }
+.bottom-item.is-active .bottom-label { font-weight: 600; }
+.bottom-badge {
+  position: absolute;
+  top: -0.15rem;
+  right: 0.45rem;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 0.25rem;
+  border-radius: 9999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 1rem;
+  text-align: center;
+  box-shadow: 0 0 0 2px #fff;
+}
+html.dark .bottom-bar { background: rgba(14, 22, 18, 0.92); border-top-color: #26332d; }
+html.dark .bottom-item { color: #9ca3af; }
+html.dark .bottom-item.is-active { color: #6ee7b7; }
+html.dark .bottom-item.is-active .bottom-icon { background: rgba(16, 185, 129, 0.18); }
+html.dark .bottom-badge { box-shadow: 0 0 0 2px #0e1612; }
+/* Phones and tablets only: computers and laptops (1024px and wider) use the sidebar. */
+@media (min-width: 1024px) {
+  .bottom-bar { display: none; }
+}
+/* Room under the page for the bar; the menu drawer opens above it, so Menu can close it again. */
+@media (max-width: 1023px) {
+  .app-main { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+  .app-sidebar { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
+}
+
 /* Tabs for the pages of one sidebar entry: small buttons with a deep orange border. */
 .hub-tabs {
   display: flex;
@@ -357,6 +508,17 @@ const logout = () => {
 .hub-tab svg { width: 0.9rem; height: 0.9rem; }
 .hub-tab:hover { background: #fff7ed; }
 .hub-tab.is-active { background: #ffedd5; color: #9a3412; font-weight: 600; }
+@media (max-width: 639px) {
+  .hub-tabs { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 0.35rem; }
+  .hub-tab { justify-content: center; gap: 0.3rem; min-width: 0; padding: 0.4rem 0.3rem; font-size: 0.75rem; line-height: 1.15; text-align: center; white-space: normal; }
+  .hub-tab span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .hub-tab svg { width: 0.85rem; height: 0.85rem; }
+}
+@media (max-width: 379px) {
+  .hub-tab svg { display: none; }
+  .bottom-label { font-size: 0.625rem; letter-spacing: -0.01em; }
+  .bottom-bar { padding-left: 0.2rem; padding-right: 0.2rem; }
+}
 html.dark .hub-tab { background: transparent; border-color: #f97316; color: #fdba74; }
 html.dark .hub-tab:hover { background: rgba(249, 115, 22, 0.12); }
 html.dark .hub-tab.is-active { background: rgba(249, 115, 22, 0.2); border-color: #f97316; color: #fed7aa; }

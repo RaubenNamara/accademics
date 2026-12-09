@@ -16,9 +16,9 @@
           </div>
           <p v-else-if="!loading" class="mt-2 text-sm text-gray-500">No term is open.</p>
         </div>
-        <div class="flex flex-wrap gap-2">
+        <div class="quick-actions">
           <RouterLink v-for="a in quickActions" :key="a.to" :to="a.to" class="quick-action">
-            <component :is="a.icon" class="h-4 w-4" />{{ a.label }}
+            <component :is="a.icon" class="h-4 w-4" /><span class="sm:hidden">{{ a.short || a.label }}</span><span class="hidden sm:inline">{{ a.label }}</span>
           </RouterLink>
         </div>
       </div>
@@ -263,21 +263,24 @@ const coverageRows = computed(() => {
 
 const quickActions = [
   { to: '/timetable', label: 'Timetable', icon: CalendarDays },
-  { to: '/teaching-assignments', label: 'Assignments', icon: BookUser },
+  { to: '/teaching-assignments', label: 'Assignments', short: 'Classes', icon: BookUser },
   { to: '/examinations', label: 'Exams', icon: ClipboardList },
-  { to: '/report-cards', label: 'Report cards', icon: FileBadge },
 ];
 
 const kpiCards = computed(() => {
   const st = data.value.students;
   const plans = data.value.plans;
   const cov = data.value.coverage;
+  // Report cards are made from this term's exams: how many there are and how many have marks in.
+  const exams = data.value.exams || [];
+  const marked = exams.filter((e) => e.entered > 0).length;
   return [
     { label: 'In school', value: st ? fmt(st.in_school) : '-', note: st ? `${fmt(st.o_level)} O-Level · ${fmt(st.a_level)} A-Level` : '', icon: GraduationCap, tone: 'sky', onClick: () => router.push('/digital-register') },
     { label: 'Lesson time taught', value: lessons.value ? `${taughtPct.value}%` : '-', note: lessons.value ? `${fmt(lessons.value.lessons)} lessons this term` : 'No lessons recorded', icon: Clock, tone: 'amber', onClick: () => router.push('/lesson-monitoring') },
     { label: 'Plans to review', value: plans ? fmt(plans.waiting) : '-', note: plans?.new ? `${plans.new} new` : 'none new', icon: NotebookPen, tone: plans?.new ? 'red' : 'gray', onClick: () => router.push('/lesson-plans') },
     { label: 'Marks entered', value: marksPct.value === null ? '-' : `${marksPct.value}%`, note: openExams.value.length ? `${openExams.value.length} exam(s) open` : 'No exam open', icon: PenLine, onClick: () => router.push('/examinations') },
     { label: 'Classes covered', value: cov ? `${fmt(cov.classes)}/${fmt(cov.all_classes)}` : '-', note: cov ? `${fmt(cov.teachers)} teachers teaching` : '', icon: BookUser, tone: 'gray', onClick: () => router.push('/teaching-assignments') },
+    { label: 'Report cards', value: fmt(exams.length), note: exams.length ? `exam${exams.length === 1 ? '' : 's'} this term · ${fmt(marked)} with marks` : 'No exam this term', icon: FileBadge, tone: 'sky', onClick: () => router.push('/report-cards') },
   ];
 });
 
@@ -336,6 +339,17 @@ onMounted(async () => {
   font-weight: 500;
   color: rgb(31 41 55);
   transition: border-color 0.15s, color 0.15s, transform 0.15s;
+}
+.quick-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* Phones: the shortcuts in one row, icon above the word. */
+@media (max-width: 639px) {
+  .quick-actions { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 0.4rem; }
+  .quick-action { flex-direction: column; justify-content: center; gap: 0.25rem; min-width: 0; padding: 0.55rem 0.25rem; font-size: 0.75rem; text-align: center; }
+  .quick-action > span:not(.hidden) { max-width: 100%; overflow: hidden; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+}
+@media (max-width: 379px) {
+  .quick-actions { gap: 0.3rem; }
+  .quick-action { padding: 0.5rem 0.1rem; font-size: 0.6875rem; letter-spacing: -0.015em; }
 }
 .quick-action:hover { border-color: rgb(52 211 153); color: rgb(4 120 87); transform: translateY(-1px); }
 .grid-line { stroke: rgb(229 231 235); stroke-width: 1; }
