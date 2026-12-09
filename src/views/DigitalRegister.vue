@@ -511,20 +511,21 @@
         <div v-if="!viewData" class="p-10 text-center text-sm text-gray-500">Loading…</div>
         <template v-else>
           <!-- Identity banner -->
-          <header class="efile-banner relative flex-shrink-0 px-5 pb-4 pt-5 sm:px-7">
+          <header class="efile-banner relative flex-shrink-0 px-4 py-3.5 sm:px-7 sm:py-5">
             <!-- One line: photo and name, then Edit, PDF and close. -->
             <div class="flex items-center gap-3 sm:gap-4">
               <div class="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
-                <span class="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/15 text-base font-bold text-white ring-2 ring-white/40 shadow-lg backdrop-blur sm:h-[4.5rem] sm:w-[4.5rem] sm:rounded-2xl sm:text-2xl">
-                  <img v-if="viewData.student.profile_picture" :src="fileUrl(viewData.student.profile_picture)" alt="" class="h-full w-full object-cover">
-                  <template v-else>{{ initials(viewData.student.full_name) }}</template>
+                <!-- Passport photo, or a person avatar in its place when none is on file. -->
+                <span class="efile-avatar">
+                  <img v-if="viewData.student.profile_picture" :src="fileUrl(viewData.student.profile_picture)" alt="Passport photo" class="h-full w-full object-cover">
+                  <UserRound v-else class="h-7 w-7 sm:h-10 sm:w-10" aria-label="No passport photo" />
                 </span>
-                <h2 class="min-w-0 text-base font-bold leading-tight tracking-tight text-white sm:truncate sm:text-2xl">{{ viewData.student.full_name }}</h2>
+                <h2 class="efile-name">{{ viewData.student.full_name }}</h2>
               </div>
               <div class="flex flex-shrink-0 items-center gap-1 sm:gap-2">
                 <button type="button" class="efile-banner-btn" title="Edit" @click="showViewModal = false; editStudent(viewData.student)"><Pencil class="h-4 w-4" /><span class="hidden sm:inline">Edit</span><span class="sr-only sm:hidden">Edit</span></button>
                 <button type="button" class="efile-banner-btn" title="Download PDF" @click="downloadStudentPDF"><Download class="h-4 w-4" /><span class="hidden sm:inline">PDF</span><span class="sr-only sm:hidden">Download PDF</span></button>
-                <button type="button" class="rounded-lg p-1.5 text-white/80 hover:bg-white/15 hover:text-white sm:p-2" aria-label="Close" @click="showViewModal = false"><X class="h-5 w-5" /></button>
+                <button type="button" class="efile-close" aria-label="Close" @click="showViewModal = false"><X class="h-5 w-5" /></button>
               </div>
             </div>
           </header>
@@ -652,7 +653,7 @@ import { downloadExcel as saveExcel, downloadPdf as savePdf } from '../utils/dow
 import { ref, onMounted, computed, watch } from 'vue';
 import api from '../services/api.js';
 import { classesAPI } from '../services/api';
-import { FileText, Upload, X, Download, File, AlertCircle, User, Calendar, MapPin, Phone, Mail, GraduationCap, BookOpen, Award, Plus, FileSpreadsheet, FolderOpen, Users as UsersIcon, Eye, Pencil, Trash2, School, BookOpenCheck, UserMinus } from 'lucide-vue-next';
+import { FileText, Upload, X, Download, File, AlertCircle, User, Calendar, MapPin, Phone, Mail, GraduationCap, BookOpen, Award, Plus, FileSpreadsheet, FolderOpen, Users as UsersIcon, Eye, Pencil, Trash2, UserRound, School, BookOpenCheck, UserMinus } from 'lucide-vue-next';
 import StatCards from '../components/ui/StatCards.vue';
 import ListToolbar from '../components/ui/ListToolbar.vue';
 import PagerBar from '../components/ui/PagerBar.vue';
@@ -1497,13 +1498,18 @@ const downloadStudents = async (format, scope) => {
 
 <style scoped>
 /* Student e-file profile */
-.efile-banner {
-  background:
-    radial-gradient(420px 160px at 100% 0%, rgba(167, 243, 208, 0.28), transparent 70%),
-    linear-gradient(135deg, #064e3b 0%, #047857 55%, #059669 100%);
-}
+/* White header, as the staff profiles: photo or avatar, name, then Edit, PDF and close. */
+.efile-banner { @apply border-b border-gray-200 bg-white; }
+.efile-avatar { @apply flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-200 bg-gray-50 text-gray-400 sm:h-[4.5rem] sm:w-[4.5rem] sm:rounded-2xl; }
+.efile-name { @apply min-w-0 text-base font-bold leading-tight tracking-tight text-gray-900 sm:truncate sm:text-2xl; }
+.efile-close { @apply rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-800 sm:p-2; }
+html.dark .efile-banner { background-color: var(--d-surface); border-color: var(--d-line); }
+html.dark .efile-avatar { background-color: var(--d-bg, #0b1210); border-color: var(--d-line); }
+html.dark .efile-name { color: var(--d-text); }
+html.dark .efile-banner-btn { color: var(--d-text); border-color: var(--d-line); }
+html.dark .efile-close:hover { background-color: var(--d-bg, #0b1210); }
 .efile-chip { @apply rounded-md bg-white/15 px-2 py-0.5 font-semibold text-white ring-1 ring-white/25; }
-.efile-banner-btn { @apply inline-flex items-center gap-1.5 rounded-lg bg-white/15 p-2 sm:px-3 sm:py-1.5 text-sm font-semibold text-white ring-1 ring-white/30 transition hover:bg-white/25; }
+.efile-banner-btn { @apply inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white p-1.5 text-sm font-semibold text-gray-800 transition hover:border-brand-400 hover:text-brand-700 sm:px-3; }
 .efile-body { background: #f6f8f7; }
 .efile-section { @apply flex items-center gap-2 pt-2 text-sm font-semibold text-gray-900; }
 .efile-section svg { @apply text-gray-500; }
