@@ -512,27 +512,19 @@
         <template v-else>
           <!-- Identity banner -->
           <header class="efile-banner relative flex-shrink-0 px-5 pb-4 pt-5 sm:px-7">
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
-              <div class="flex min-w-0 flex-1 items-center gap-4">
-                <span class="flex h-[4.5rem] w-[4.5rem] flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/15 text-2xl font-bold text-white ring-2 ring-white/40 shadow-lg backdrop-blur">
+            <!-- One line: photo and name, then Edit, PDF and close. -->
+            <div class="flex items-center gap-3 sm:gap-4">
+              <div class="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+                <span class="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/15 text-base font-bold text-white ring-2 ring-white/40 shadow-lg backdrop-blur sm:h-[4.5rem] sm:w-[4.5rem] sm:rounded-2xl sm:text-2xl">
                   <img v-if="viewData.student.profile_picture" :src="fileUrl(viewData.student.profile_picture)" alt="" class="h-full w-full object-cover">
                   <template v-else>{{ initials(viewData.student.full_name) }}</template>
                 </span>
-                <div class="min-w-0">
-                  <h2 class="truncate text-xl font-bold tracking-tight text-white sm:text-2xl">{{ viewData.student.full_name }}</h2>
-                  <div class="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
-                    <span class="efile-chip font-mono">{{ viewData.student.admission_number || 'No reg. no' }}</span>
-                    <span class="efile-chip">{{ viewData.student.class }} {{ viewData.student.stream }}</span>
-                    <span v-if="viewData.student.level" class="efile-chip">{{ viewData.student.level }}</span>
-                    <span class="rounded-full px-2 py-0.5 font-semibold" :class="viewData.student.status === 'left' ? 'bg-amber-300 text-amber-950' : 'bg-white text-brand-800'">{{ STATUS_LABEL[viewData.student.status] || 'In school' }}</span>
-                    <span v-if="viewData.student.status === 'left' && viewData.student.left_at" class="text-white/80">{{ Number(viewData.student.left_by_sync) ? 'No longer in SMIS since' : 'Left on' }} {{ String(viewData.student.left_at).slice(0, 10) }}</span>
-                  </div>
-                </div>
+                <h2 class="min-w-0 text-base font-bold leading-tight tracking-tight text-white sm:truncate sm:text-2xl">{{ viewData.student.full_name }}</h2>
               </div>
-              <div class="flex flex-shrink-0 items-center gap-2">
-                <button type="button" class="efile-banner-btn" @click="showViewModal = false; editStudent(viewData.student)"><Pencil class="h-4 w-4" />Edit</button>
-                <button type="button" class="efile-banner-btn" @click="downloadStudentPDF"><Download class="h-4 w-4" />PDF</button>
-                <button type="button" class="rounded-lg p-2 text-white/80 hover:bg-white/15 hover:text-white" aria-label="Close" @click="showViewModal = false"><X class="h-5 w-5" /></button>
+              <div class="flex flex-shrink-0 items-center gap-1 sm:gap-2">
+                <button type="button" class="efile-banner-btn" title="Edit" @click="showViewModal = false; editStudent(viewData.student)"><Pencil class="h-4 w-4" /><span class="hidden sm:inline">Edit</span><span class="sr-only sm:hidden">Edit</span></button>
+                <button type="button" class="efile-banner-btn" title="Download PDF" @click="downloadStudentPDF"><Download class="h-4 w-4" /><span class="hidden sm:inline">PDF</span><span class="sr-only sm:hidden">Download PDF</span></button>
+                <button type="button" class="rounded-lg p-1.5 text-white/80 hover:bg-white/15 hover:text-white sm:p-2" aria-label="Close" @click="showViewModal = false"><X class="h-5 w-5" /></button>
               </div>
             </div>
           </header>
@@ -555,11 +547,11 @@
                 <div><p class="font-semibold">{{ n.label }}</p><p class="mt-0.5 whitespace-pre-line">{{ n.text }}</p></div>
               </div>
 
-              <div class="grid gap-4 lg:grid-cols-5">
+              <div class="grid grid-cols-1 gap-4 lg:grid-cols-5">
                 <section class="efile-card lg:col-span-3">
                   <h3 class="efile-title"><User class="h-4 w-4" />Personal details</h3>
-                  <dl class="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-                    <div v-for="row in detailRows" :key="row.label" class="efile-field">
+                  <dl class="grid grid-cols-2 gap-x-4 gap-y-3.5 sm:gap-x-6">
+                    <div v-for="row in detailRows" :key="row.label" class="efile-field" :class="{ 'efile-field--wide': String(row.value || '').length > 18 }">
                       <dt>{{ row.label }}</dt>
                       <dd :class="row.mono ? 'font-mono' : ''">{{ row.value || '-' }}</dd>
                     </div>
@@ -1511,10 +1503,10 @@ const downloadStudents = async (format, scope) => {
     linear-gradient(135deg, #064e3b 0%, #047857 55%, #059669 100%);
 }
 .efile-chip { @apply rounded-md bg-white/15 px-2 py-0.5 font-semibold text-white ring-1 ring-white/25; }
-.efile-banner-btn { @apply inline-flex items-center gap-1.5 rounded-lg bg-white/15 px-3 py-1.5 text-sm font-semibold text-white ring-1 ring-white/30 transition hover:bg-white/25; }
+.efile-banner-btn { @apply inline-flex items-center gap-1.5 rounded-lg bg-white/15 p-2 sm:px-3 sm:py-1.5 text-sm font-semibold text-white ring-1 ring-white/30 transition hover:bg-white/25; }
 .efile-body { background: #f6f8f7; }
 .efile-section { @apply flex items-center gap-2 pt-2 text-sm font-semibold text-gray-900; }
-.efile-section svg { @apply text-brand-600; }
+.efile-section svg { @apply text-gray-500; }
 .efile-kpi { @apply flex items-center gap-3 rounded-xl bg-white px-4 py-3 ring-1 ring-gray-200; }
 .efile-kpi-icon { @apply flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg; }
 .efile-kpi p { @apply text-[11px] font-medium text-gray-500; }
@@ -1522,10 +1514,12 @@ const downloadStudents = async (format, scope) => {
 .efile-kpi-note { @apply block truncate text-[11px] text-gray-400; }
 .efile-card { @apply rounded-xl bg-white p-4 ring-1 ring-gray-200; }
 .efile-title { @apply mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900; }
-.efile-title svg { @apply text-brand-600; }
-.efile-field { @apply min-w-0 border-b border-gray-100 pb-2; }
-.efile-field dt { @apply text-[11px] font-medium uppercase tracking-wide text-gray-400; }
-.efile-field dd { @apply mt-0.5 truncate text-sm font-semibold text-gray-900; }
+.efile-title svg { @apply text-gray-500; }
+/* Two columns everywhere; a long value (a school name) takes the whole row. */
+.efile-field { @apply min-w-0; }
+.efile-field--wide { grid-column: 1 / -1; }
+.efile-field dt { @apply text-xs font-medium text-gray-500; }
+.efile-field dd { @apply mt-0.5 break-words text-sm font-semibold text-gray-900; }
 .efile-call { @apply inline-flex flex-shrink-0 items-center gap-1.5 rounded-lg bg-brand-600 px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-700; }
 .efile-icon { @apply flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-gray-500 transition hover:bg-brand-50 hover:text-brand-700; }
 html.dark .efile-body { background: var(--d-bg, #0b1210); }

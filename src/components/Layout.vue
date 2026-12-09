@@ -408,7 +408,8 @@ const logout = () => {
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 55;
+  /* Above the menu's dark overlay (40) so Menu can close it, below every pop-up window (50 and up). */
+  z-index: 45;
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;

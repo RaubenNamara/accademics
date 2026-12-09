@@ -515,17 +515,10 @@
                 />
                 <div v-else class="profile-avatar-lg">{{ teacherInitials(selectedTeacher.full_name) }}</div>
               </div>
-              <div class="min-w-0 flex-1 pr-[7.25rem] sm:pr-0">
+              <div class="ph-info">
                 <p class="profile-code">{{ selectedTeacher.teacher_code || 'No code' }}</p>
                 <h3 class="profile-name">{{ niceCase(selectedTeacher.full_name, false) || 'Unknown' }}</h3>
                 <p class="profile-meta">{{ niceCase(selectedTeacher.position) || 'Teacher' }}<template v-if="selectedTeacher.department"> · {{ niceCase(selectedTeacher.department) }}</template></p>
-                <div class="mt-2.5 flex flex-wrap gap-1.5">
-                  <span class="profile-pill" :class="Number(selectedTeacher.is_active) === 1 ? 'profile-pill--active' : 'profile-pill--inactive'">
-                    <span class="profile-pill-dot"></span>{{ Number(selectedTeacher.is_active) === 1 ? 'Active' : 'Inactive' }}
-                  </span>
-                  <span v-if="selectedTeacher.obligation" class="profile-pill">{{ selectedTeacher.obligation }}</span>
-                  <span v-if="selectedTeacher.employment_type" class="profile-pill capitalize">{{ String(selectedTeacher.employment_type).replace(/_/g, ' ') }}</span>
-                </div>
               </div>
               <div class="profile-actions">
                 <button type="button" class="btn-profile-edit" :disabled="profilePdfBusy" title="Download this profile as a PDF" @click="downloadTeacherProfile">
@@ -736,7 +729,7 @@ const DetailGrid = defineComponent({
         'div',
         { class: 'detail-grid' },
         props.items.map((item) =>
-          h('div', { class: 'detail-card', key: item.label }, [
+          h('div', { class: ['detail-card', String(item.value ?? '').length > 22 || item.label === 'Other Duties' ? 'detail-card--wide' : ''], key: item.label }, [
             h(
   'div',
   {
@@ -1880,7 +1873,19 @@ const onDownload = async (format, scope) => {
 
 /* Profile modal: white throughout; each category a white card with a bold title. */
 .profile-hero {
-  @apply relative flex shrink-0 flex-row items-start gap-3.5 border-b border-gray-200 bg-white px-4 pb-4 pt-4 sm:items-center sm:gap-4 sm:px-6 sm:pb-5 sm:pt-5;
+  @apply relative grid shrink-0 items-center gap-x-3 border-b border-gray-200 bg-white px-4 py-3.5 sm:gap-x-4 sm:px-6 sm:py-5;
+  /* One line: photo, then name with role and subject, then download, edit and close. */
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "avatar info actions";
+}
+.profile-photo-wrap { grid-area: avatar; }
+.ph-info { grid-area: info; min-width: 0; }
+@media (max-width: 639px) {
+  .profile-hero .profile-photo, .profile-hero .profile-avatar-lg { @apply h-12 w-12 rounded-xl text-base; }
+  .profile-hero .profile-name { @apply text-base; }
+  .profile-hero .profile-meta { @apply mt-0.5 text-xs; }
+  .profile-hero .btn-profile-edit { @apply p-1.5; }
+  .profile-hero .profile-actions { @apply gap-1; }
 }
 .profile-photo {
   @apply h-16 w-16 rounded-2xl object-cover ring-1 ring-gray-200 sm:h-20 sm:w-20;
@@ -1899,7 +1904,8 @@ const onDownload = async (format, scope) => {
   @apply mt-1 text-sm text-gray-500;
 }
 .profile-actions {
-  @apply absolute right-4 top-4 flex items-center gap-1.5 sm:static sm:self-start;
+  grid-area: actions;
+  @apply flex items-center gap-1.5 justify-self-end;
 }
 .btn-profile-edit {
   @apply inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm font-semibold sm:px-3 text-gray-800 transition hover:border-brand-400 hover:text-brand-700;
@@ -1940,6 +1946,15 @@ const onDownload = async (format, scope) => {
   @apply grid grid-cols-2 gap-x-4 gap-y-3.5 sm:gap-x-6 sm:gap-y-4 lg:grid-cols-3;
 }
 .profile-body :deep(.detail-card) { @apply min-w-0; }
+@media (max-width: 1023px) { .profile-body :deep(.detail-card--wide) { grid-column: 1 / -1; } }
+/* Phones: the profile opens as a sheet from the bottom, using the whole width. */
+@media (max-width: 639px) {
+  .modal-overlay:has(.modal-panel--profile) { @apply items-end p-0; }
+  .modal-panel--profile { max-height: 94dvh; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+  .modal-panel--profile .modal-body { @apply px-3 py-3; }
+  .modal-panel--profile .modal-footer { @apply px-4 py-3; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+  .modal-panel--profile .modal-footer .btn-primary { @apply w-full; }
+}
 .profile-body :deep(.detail-label) {
   @apply mb-0.5 text-xs font-medium text-gray-500;
 }

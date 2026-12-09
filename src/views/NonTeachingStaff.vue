@@ -608,26 +608,20 @@
           class="fixed inset-0 z-50 overflow-y-auto"
           @click.self="closeViewModal"
         >
-          <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
+          <div class="flex min-h-screen items-end justify-center text-center sm:items-center sm:p-0 sm:px-4">
             <div class="fixed inset-0 transition-opacity bg-slate-900 bg-opacity-75 backdrop-blur-sm" @click="closeViewModal"></div>
 
-            <div class="relative my-8 inline-block w-full max-w-4xl overflow-hidden rounded-2xl bg-white text-left align-middle shadow-2xl transition-all" role="dialog" aria-modal="true">
+            <div class="sp-panel relative inline-block w-full max-w-4xl overflow-hidden rounded-t-2xl bg-white sm:my-8 sm:rounded-2xl text-left align-middle shadow-2xl transition-all" role="dialog" aria-modal="true">
               <!-- Profile header: white, photo, bold name, outlined chips; Edit and close top right (as Teaching staff). -->
               <div class="sp-hero">
                 <div class="sp-avatar">
                   <img v-if="selectedStaff.passport_photo" :src="selectedStaff.passport_photo" alt="Profile" class="h-full w-full object-cover" />
                   <span v-else>{{ getInitials(selectedStaff.first_name, selectedStaff.last_name) }}</span>
                 </div>
-                <div class="min-w-0 flex-1 pr-[7.25rem] sm:pr-0">
+                <div class="sp-info">
                   <p class="sp-code">{{ selectedStaff.hr_code || 'No code' }}</p>
                   <h3 class="sp-name">{{ niceCase(`${selectedStaff.first_name || ''} ${selectedStaff.last_name || ''}`.trim(), false) || 'Unknown' }}</h3>
                   <p class="sp-meta">{{ niceCase(selectedStaff.role_name) || 'Staff' }}<template v-if="selectedStaff.department_name"> · {{ niceCase(selectedStaff.department_name) }}</template></p>
-                  <div class="mt-2.5 flex flex-wrap gap-1.5">
-                    <span class="sp-pill" :class="staffStatusClass">
-                      <span class="h-1.5 w-1.5 rounded-full bg-current"></span>{{ staffStatusLabel }}
-                    </span>
-                    <span v-if="getEmploymentTypeLabel(selectedStaff) && getEmploymentTypeLabel(selectedStaff) !== '-'" class="sp-pill">{{ getEmploymentTypeLabel(selectedStaff) }}</span>
-                  </div>
                 </div>
                 <div class="sp-actions">
                   <button type="button" class="sp-edit" :disabled="profilePdfBusy" title="Download this profile as a PDF" @click="downloadStaffProfile">
@@ -640,7 +634,7 @@
                 </div>
               </div>
 
-              <div class="max-h-[65vh] overflow-y-auto bg-white px-4 py-4 sm:px-5 sm:py-5">
+              <div class="sp-body overflow-y-auto bg-white px-3 py-3 sm:max-h-[65vh] sm:px-5 sm:py-5">
                 <div v-if="viewLoading" class="flex items-center justify-center py-16">
                   <div class="inline-block h-10 w-10 animate-spin rounded-full border-4 border-brand-500 border-t-transparent"></div>
                 </div>
@@ -649,8 +643,8 @@
                 </div>
               </div>
 
-              <div class="flex justify-end border-t border-gray-200 bg-white px-5 py-4">
-                <button type="button" class="btn-primary" @click="closeViewModal">Close</button>
+              <div class="sp-foot flex justify-end border-t border-gray-200 bg-white px-4 py-3 sm:px-5 sm:py-4">
+                <button type="button" class="btn-primary w-full sm:w-auto" @click="closeViewModal">Close</button>
               </div>
             </div>
           </div>
@@ -1595,12 +1589,32 @@ html.dark ::-webkit-scrollbar-track {
 }
 
 /* Staff profile window (same look as Teaching staff): white header, outlined chips. */
-.sp-hero { @apply relative flex flex-row items-start gap-3.5 border-b border-gray-200 bg-white px-4 py-4 sm:items-center sm:gap-4 sm:px-6 sm:py-5; }
+.sp-hero {
+  @apply relative grid items-center gap-x-3 border-b border-gray-200 bg-white px-4 py-3.5 sm:gap-x-4 sm:px-6 sm:py-5;
+  /* One line: photo, then name with role and department, then download, edit and close. */
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "avatar info actions";
+}
+.sp-avatar { grid-area: avatar; }
+.sp-info { grid-area: info; min-width: 0; }
+@media (max-width: 639px) {
+  .sp-hero .sp-avatar { @apply h-12 w-12 rounded-xl text-base; }
+  .sp-hero .sp-name { @apply text-base; }
+  .sp-hero .sp-meta { @apply mt-0.5 text-xs; }
+  .sp-hero .sp-edit { @apply p-1.5; }
+  .sp-hero .sp-actions { @apply gap-1; }
+}
+/* Phones: a sheet from the bottom, the body scrolls between the header and Close. */
+@media (max-width: 639px) {
+  .sp-panel { display: flex; flex-direction: column; max-height: 94dvh; }
+  .sp-body { flex: 1 1 auto; min-height: 0; }
+  .sp-foot { padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+}
 .sp-avatar { @apply flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-gray-200 bg-white text-xl font-bold text-brand-700 sm:h-20 sm:w-20 sm:text-2xl; }
 .sp-code { @apply font-mono text-xs font-semibold tracking-wide text-brand-700; }
 .sp-name { @apply mt-0.5 text-lg font-bold leading-tight text-gray-900 sm:text-2xl; letter-spacing: -0.02em; }
 .sp-meta { @apply mt-1 text-sm text-gray-500; }
-.sp-actions { @apply absolute right-4 top-4 flex items-center gap-1.5 sm:static sm:self-start; }
+.sp-actions { grid-area: actions; @apply flex items-center gap-1.5 justify-self-end; }
 .sp-edit { @apply inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-2 py-1.5 text-sm font-semibold text-gray-800 transition hover:border-brand-400 hover:text-brand-700 sm:px-3; }
 .sp-close { @apply rounded-lg p-1.5 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900; }
 .sp-pill { @apply inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-gray-700; }

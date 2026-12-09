@@ -6,7 +6,7 @@
       <h4 class="ps-title">{{ title }}</h4>
     </div>
     <div class="ps-grid">
-      <div v-for="item in items" :key="item.label" class="min-w-0">
+      <div v-for="item in items" :key="item.label" class="min-w-0" :class="{ 'ps-wide': String(item.value ?? '').length > 22 }">
         <p class="ps-label">{{ sentenceCase(item.label) }}</p>
         <p class="ps-value">{{ shown(item) }}</p>
       </div>
@@ -67,6 +67,7 @@ const shown = (item) => (item.value == null || item.value === '' ? '-' : niceCas
   padding: 1rem;
 }
 @media (min-width: 640px) { .ps-grid { gap: 1rem 1.5rem; } }
+@media (max-width: 1023px) { .ps-wide { grid-column: 1 / -1; } }
 @media (min-width: 1024px) { .ps-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .ps-label { margin-bottom: 0.125rem; font-size: 0.75rem; font-weight: 500; color: rgb(107 114 128); }
 .ps-value { overflow-wrap: anywhere; font-size: 0.875rem; font-weight: 600; line-height: 1.375; color: rgb(17 24 39); }
